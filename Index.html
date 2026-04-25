@@ -1,0 +1,1542 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tech Marketplace with Payments</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Mono:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'DM Sans',sans-serif}
+.app-root{height:100%;width:100%;overflow-y:auto;overflow-x:hidden}
+.font-display{font-family:'Space Mono',monospace}
+.cat-card{transition:transform .2s,box-shadow .2s}
+.cat-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.prod-card{transition:transform .2s,box-shadow .2s}
+.prod-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.fade-in{animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.toast{position:fixed;top:20px;right:20px;z-index:9999;padding:14px 24px;border-radius:10px;color:#fff;font-weight:600;animation:slideIn .3s ease,slideOut .3s ease 2.7s}
+@keyframes slideIn{from{transform:translateX(120%)}to{transform:translateX(0)}}
+@keyframes slideOut{from{transform:translateX(0)}to{transform:translateX(120%)}}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center}
+.modal-content{background:white;border-radius:16px;padding:24px;max-width:500px;width:90%;max-height:90%;overflow-y:auto}
+.btn-primary{background:#0f766e;color:#fff;padding:10px 24px;border-radius:8px;font-weight:600;border:none;cursor:pointer;transition:background .2s}
+.btn-primary:hover{background:#0d6b64}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-secondary{background:#f0fdfa;color:#0f766e;padding:10px 24px;border-radius:8px;font-weight:600;border:2px solid #0f766e;cursor:pointer;transition:all .2s}
+.btn-secondary:hover{background:#0f766e;color:#fff}
+.btn-danger{background:#dc2626;color:#fff;padding:8px 16px;border-radius:8px;font-weight:600;border:none;cursor:pointer}
+.input-field{width:100%;padding:10px 14px;border:2px solid #d1d5db;border-radius:8px;font-size:15px;transition:border-color .2s;font-family:'DM Sans',sans-serif}
+.input-field:focus{outline:none;border-color:#0f766e}
+select.input-field{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;background-size:12px}
+.tab-active{background:#0f766e;color:#fff}
+.tab-inactive{background:#e5e7eb;color:#374151}
+.stat-card{background:linear-gradient(135deg,#f0fdfa,#ccfbf1);border:1px solid #99f6e4;border-radius:12px;padding:20px}
+.spinner{display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,.3);border-radius:50%;border-top-color:#fff;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.payment-option{padding:16px;border:2px solid #e5e7eb;border-radius:12px;cursor:pointer;transition:all .2s;text-align:center}
+.payment-option:hover{border-color:#0f766e;background:#f0fdfa}
+.payment-option.selected{border-color:#0f766e;background:#0f766e;color:white}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div class="app-root bg-gray-50" id="app"><!-- TOAST CONTAINER -->
+   <div id="toast-container"></div><!-- SUCCESS MODAL -->
+   <div id="success-modal" class="modal-overlay hidden" style="display:none;">
+    <div class="modal-content text-center">
+     <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4"><i data-lucide="check-circle" class="text-green-600" style="width:32px;height:32px"></i>
+     </div>
+     <h2 class="font-display text-xl text-gray-900 mb-2" id="success-title">Success!</h2>
+     <p class="text-gray-600 text-sm" id="success-message">Your payment has been submitted successfully.</p><button onclick="closeSuccessModal()" class="btn-primary w-full mt-4 text-center">Close</button>
+    </div>
+   </div><!-- NAVIGATION BAR -->
+   <nav id="navbar" class="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+     <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+      <div class="w-10 h-10 rounded-lg bg-teal-700 flex items-center justify-center">
+       <i data-lucide="monitor" class="text-white" style="width:22px;height:22px"></i>
+      </div>
+      <div>
+       <h1 id="nav-title" class="font-display text-lg text-gray-900 leading-tight">Tech Marketplace</h1>
+       <p id="nav-tagline" class="text-xs text-gray-500">Buy &amp; Sell Tech Products</p>
+      </div>
+     </div>
+     <div class="flex items-center gap-3">
+      <div id="nav-links-visitor" class="flex items-center gap-2">
+       <button onclick="navigateTo('login')" class="btn-secondary text-sm py-2 px-4">Login</button> <button onclick="navigateTo('signup')" class="btn-primary text-sm py-2 px-4">Sign Up</button>
+      </div>
+      <div id="nav-links-user" class="hidden flex items-center gap-3">
+       <button onclick="navigateTo('dashboard')" class="btn-secondary text-sm py-2 px-4"> <span id="nav-dashboard-label">Dashboard</span> </button> <button onclick="logout()" class="flex items-center gap-1 text-sm text-gray-600 hover:text-red-600 font-medium"> <i data-lucide="log-out" style="width:16px;height:16px"></i> Logout </button>
+      </div>
+     </div>
+    </div>
+   </nav><!-- ============ PAGE: HOME ============ -->
+   <div id="page-home" class="page fade-in"><!-- Hero -->
+    <div class="bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-600 text-white py-16 px-4">
+     <div class="max-w-4xl mx-auto text-center">
+      <h2 id="hero-title" class="font-display text-4xl md:text-5xl mb-4">Tech Marketplace</h2>
+      <p id="hero-tagline" class="text-teal-100 text-lg mb-8">Buy &amp; Sell Tech Products — PCs, Laptops, Mobiles &amp; More</p>
+      <div class="flex justify-center gap-3 flex-wrap">
+       <button onclick="navigateTo('signup')" class="bg-white text-teal-800 font-bold py-3 px-8 rounded-lg hover:bg-teal-50 transition">Get Started</button> <button onclick="scrollToCategories()" class="border-2 border-white text-white font-bold py-3 px-8 rounded-lg hover:bg-white hover:text-teal-800 transition">Browse Categories</button>
+      </div>
+     </div>
+    </div><!-- Categories -->
+    <div id="categories-section" class="max-w-6xl mx-auto px-4 py-12">
+     <h3 class="font-display text-2xl text-gray-900 mb-8 text-center">Browse Categories</h3>
+     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="cat-card bg-white rounded-xl p-6 border border-gray-100 cursor-pointer" onclick="filterByCategory('new')">
+       <div class="w-14 h-14 rounded-xl bg-teal-50 flex items-center justify-center mb-4"><i data-lucide="laptop" class="text-teal-700" style="width:28px;height:28px"></i>
+       </div>
+       <h4 class="font-bold text-gray-900 mb-1">New PCs, Laptops &amp; Mobiles</h4>
+       <p class="text-sm text-gray-500">Brand new devices from trusted sellers</p>
+      </div>
+      <div class="cat-card bg-white rounded-xl p-6 border border-gray-100 cursor-pointer" onclick="filterByCategory('used')">
+       <div class="w-14 h-14 rounded-xl bg-amber-50 flex items-center justify-center mb-4"><i data-lucide="refresh-cw" class="text-amber-600" style="width:28px;height:28px"></i>
+       </div>
+       <h4 class="font-bold text-gray-900 mb-1">Used Devices</h4>
+       <p class="text-sm text-gray-500">Pre-owned computers, laptops &amp; mobiles</p>
+      </div>
+      <div class="cat-card bg-white rounded-xl p-6 border border-gray-100 cursor-pointer" onclick="filterByCategory('parts')">
+       <div class="w-14 h-14 rounded-xl bg-blue-50 flex items-center justify-center mb-4"><i data-lucide="cpu" class="text-blue-600" style="width:28px;height:28px"></i>
+       </div>
+       <h4 class="font-bold text-gray-900 mb-1">Parts &amp; Components</h4>
+       <p class="text-sm text-gray-500">Hardware parts for repairs &amp; upgrades</p>
+      </div>
+      <div class="cat-card bg-white rounded-xl p-6 border border-gray-100 cursor-pointer" onclick="filterByCategory('software')">
+       <div class="w-14 h-14 rounded-xl bg-purple-50 flex items-center justify-center mb-4"><i data-lucide="code" class="text-purple-600" style="width:28px;height:28px"></i>
+       </div>
+       <h4 class="font-bold text-gray-900 mb-1">Tools &amp; Software</h4>
+       <p class="text-sm text-gray-500">Software, tools &amp; digital products</p>
+      </div>
+     </div>
+    </div><!-- Products Grid -->
+    <div class="max-w-6xl mx-auto px-4 pb-16">
+     <div class="flex items-center justify-between mb-6">
+      <h3 class="font-display text-2xl text-gray-900" id="products-heading">All Products</h3>
+      <div class="flex gap-2 flex-wrap">
+       <button onclick="filterByCategory('all')" class="text-sm px-4 py-2 rounded-full font-medium bg-teal-700 text-white" id="filter-all">All</button> <button onclick="filterByCategory('new')" class="text-sm px-4 py-2 rounded-full font-medium bg-gray-200 text-gray-700" id="filter-new">New</button> <button onclick="filterByCategory('used')" class="text-sm px-4 py-2 rounded-full font-medium bg-gray-200 text-gray-700" id="filter-used">Used</button> <button onclick="filterByCategory('parts')" class="text-sm px-4 py-2 rounded-full font-medium bg-gray-200 text-gray-700" id="filter-parts">Parts</button> <button onclick="filterByCategory('software')" class="text-sm px-4 py-2 rounded-full font-medium bg-gray-200 text-gray-700" id="filter-software">Software</button>
+      </div>
+     </div>
+     <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div class="col-span-full text-center py-16 text-gray-400">
+       <i data-lucide="package" style="width:48px;height:48px;margin:0 auto 12px"></i>
+       <p class="text-lg font-medium">No products yet</p>
+       <p class="text-sm">Be the first seller to list a product!</p>
+      </div>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: LOGIN ============ -->
+   <div id="page-login" class="page hidden fade-in">
+    <div class="max-w-md mx-auto px-4 py-16">
+     <div class="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+      <div class="text-center mb-8">
+       <div class="w-16 h-16 rounded-2xl bg-teal-700 flex items-center justify-center mx-auto mb-4"><i data-lucide="user" class="text-white" style="width:32px;height:32px"></i>
+       </div>
+       <h2 class="font-display text-2xl text-gray-900">Welcome Back</h2>
+       <p class="text-gray-500 text-sm mt-1">Login to your account</p>
+      </div>
+      <form id="login-form" onsubmit="handleLogin(event)">
+       <div class="space-y-4">
+        <div>
+         <label for="login-email" class="block text-sm font-medium text-gray-700 mb-1">Username or Email</label> <input type="text" id="login-email" class="input-field" placeholder="Enter username or email" required>
+        </div>
+        <div>
+         <label for="login-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label> <input type="password" id="login-password" class="input-field" placeholder="Enter your password" required>
+        </div>
+        <div class="text-right"><button type="button" onclick="showForgotPassword()" class="text-sm text-teal-700 font-medium hover:underline">Forgot Password?</button>
+        </div><button type="submit" id="login-btn" class="btn-primary w-full text-center">Login</button>
+       </div>
+      </form>
+      <p class="text-center text-sm text-gray-500 mt-6">Don't have an account? <button onclick="navigateTo('signup')" class="text-teal-700 font-bold hover:underline">Create Account</button></p>
+      <div id="login-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"></div>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: SIGNUP ============ -->
+   <div id="page-signup" class="page hidden fade-in">
+    <div class="max-w-lg mx-auto px-4 py-12">
+     <div class="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+      <div class="text-center mb-8">
+       <div class="w-16 h-16 rounded-2xl bg-teal-700 flex items-center justify-center mx-auto mb-4"><i data-lucide="user-plus" class="text-white" style="width:32px;height:32px"></i>
+       </div>
+       <h2 class="font-display text-2xl text-gray-900">Create Account</h2>
+      </div>
+      <form id="signup-form" onsubmit="handleSignup(event)">
+       <div class="space-y-4">
+        <div><label for="s-fullname" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label><input type="text" id="s-fullname" class="input-field" placeholder="John Doe" required>
+        </div>
+        <div><label for="s-username" class="block text-sm font-medium text-gray-700 mb-1">Username</label><input type="text" id="s-username" class="input-field" placeholder="johndoe" required>
+        </div>
+        <div><label for="s-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label><input type="email" id="s-email" class="input-field" placeholder="john@example.com" required>
+        </div>
+        <div><label for="s-phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label><input type="tel" id="s-phone" class="input-field" placeholder="+1234567890" required>
+        </div>
+        <div><label for="s-address" class="block text-sm font-medium text-gray-700 mb-1">Address</label><input type="text" id="s-address" class="input-field" placeholder="123 Main St, City" required>
+        </div>
+        <div>
+         <label class="block text-sm font-medium text-gray-700 mb-2">Sign up as</label>
+         <div class="flex gap-4">
+          <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="role" value="seller" class="accent-teal-700" required> <span class="font-medium">Seller</span></label> <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="role" value="buyer" class="accent-teal-700"> <span class="font-medium">Buyer</span></label>
+         </div>
+        </div>
+        <div><label for="s-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label><input type="password" id="s-password" class="input-field" placeholder="Min 6 characters" minlength="6" required>
+        </div>
+        <div><label for="s-confirm" class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label><input type="password" id="s-confirm" class="input-field" placeholder="Confirm password" required>
+        </div><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="s-terms" class="accent-teal-700 mt-1" required> <span class="text-sm text-gray-600">I agree to the <strong>Terms &amp; Policies</strong></span></label> <button type="submit" id="signup-btn" class="btn-primary w-full text-center">Create Account</button>
+       </div>
+      </form>
+      <p class="text-center text-sm text-gray-500 mt-6">Already have an account? <button onclick="navigateTo('login')" class="text-teal-700 font-bold hover:underline">Login</button></p>
+      <div id="signup-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"></div>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: SELLER DASHBOARD ============ -->
+   <div id="page-seller-dashboard" class="page hidden fade-in">
+    <div class="max-w-7xl mx-auto px-4 py-8 flex gap-6"><!-- Left Sidebar -->
+     <div class="hidden lg:block w-64 flex-shrink-0">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sticky top-24 space-y-2"><button onclick="sellerTab('upload')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-upload">📤 Upload Product</button> <button onclick="sellerTab('products')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-products">📦 My Products</button> <button onclick="sellerTab('orders')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-orders">🛒 Orders</button> <button onclick="sellerTab('payments')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-payments">💳 Payment Method</button> <button onclick="sellerTab('paymenthistory')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-paymenthistory">📋 Payments</button> <button onclick="sellerTab('withdraw')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-withdraw">💰 Withdraw</button> <button onclick="sellerTab('withdrawhistory')" class="w-full text-left px-4 py-2 rounded-lg font-medium text-sm hover:bg-teal-50 transition" id="stab-withdrawhistory">📊 Withdraw History</button>
+       <div class="border-t border-gray-200 pt-3 mt-3">
+        <p class="text-xs text-gray-600 font-medium mb-2">Wallet Balance</p>
+        <p class="text-2xl font-bold text-teal-700" id="seller-wallet-balance">$0.00</p>
+       </div>
+      </div>
+     </div><!-- Main Content -->
+     <div class="flex-1">
+      <div class="flex items-center justify-between mb-8">
+       <div>
+        <h2 class="font-display text-2xl text-gray-900">Seller Dashboard</h2>
+        <p class="text-gray-500 text-sm" id="seller-welcome"></p>
+       </div>
+      </div><!-- Seller Stats -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+       <div class="stat-card">
+        <p class="text-sm text-teal-700 font-medium">My Products</p>
+        <p class="text-3xl font-bold text-gray-900" id="seller-product-count">0</p>
+       </div>
+       <div class="stat-card">
+        <p class="text-sm text-teal-700 font-medium">Orders Received</p>
+        <p class="text-3xl font-bold text-gray-900" id="seller-order-count">0</p>
+       </div>
+       <div class="stat-card">
+        <p class="text-sm text-teal-700 font-medium">Wallet Balance</p>
+        <p class="text-2xl font-bold text-teal-700" id="seller-wallet-display">$0.00</p>
+       </div>
+      </div><!-- Mobile Tabs -->
+      <div class="flex gap-2 mb-6 flex-wrap lg:hidden overflow-x-auto pb-2">
+       <button onclick="sellerTab('upload')" class="px-3 py-2 rounded-full font-medium text-xs whitespace-nowrap tab-active">Upload</button> <button onclick="sellerTab('products')" class="px-3 py-2 rounded-full font-medium text-xs whitespace-nowrap tab-inactive">Products</button> <button onclick="sellerTab('orders')" class="px-3 py-2 rounded-full font-medium text-xs whitespace-nowrap tab-inactive">Orders</button> <button onclick="sellerTab('payments')" class="px-3 py-2 rounded-full font-medium text-xs whitespace-nowrap tab-inactive">Payment</button> <button onclick="sellerTab('withdraw')" class="px-3 py-2 rounded-full font-medium text-xs whitespace-nowrap tab-inactive">Withdraw</button>
+      </div><!-- Upload Product Form -->
+      <div id="seller-upload" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+       <h3 class="font-bold text-lg text-gray-900 mb-4">Upload New Product</h3>
+       <form id="upload-form" onsubmit="handleUploadProduct(event)">
+        <div class="space-y-4">
+         <div>
+          <label for="up-category" class="block text-sm font-medium text-gray-700 mb-1">Category</label> <select id="up-category" class="input-field" onchange="updateUploadForm()" required> <option value="">Select Category</option> <option value="new">New PCs, Laptops &amp; Mobiles</option> <option value="used">Used Devices</option> <option value="parts">Parts &amp; Components</option> <option value="software">Tools &amp; Software</option> </select>
+         </div><!-- New/Used Device Fields -->
+         <div id="fields-device" class="hidden space-y-4">
+          <div><label for="up-pname" class="block text-sm font-medium text-gray-700 mb-1">Product Name</label><input type="text" id="up-pname" class="input-field" placeholder="e.g. MacBook Pro 16">
+          </div>
+          <div><label for="up-pbrand" class="block text-sm font-medium text-gray-700 mb-1">Company/Brand</label><input type="text" id="up-pbrand" class="input-field" placeholder="e.g. Apple, Dell, Samsung">
+          </div>
+          <div><label for="up-pmodel" class="block text-sm font-medium text-gray-700 mb-1">Model</label><input type="text" id="up-pmodel" class="input-field" placeholder="e.g. A2485">
+          </div>
+          <div><label for="up-pdesc" class="block text-sm font-medium text-gray-700 mb-1">Description</label><textarea id="up-pdesc" class="input-field" rows="3" placeholder="Describe your product..."></textarea>
+          </div>
+          <div><label for="up-pprice" class="block text-sm font-medium text-gray-700 mb-1">Price ($)</label><input type="number" id="up-pprice" class="input-field" placeholder="0.00" step="0.01" min="0">
+          </div>
+         </div><!-- Parts Fields -->
+         <div id="fields-parts" class="hidden space-y-4">
+          <div><label for="up-partname" class="block text-sm font-medium text-gray-700 mb-1">Part Name</label><input type="text" id="up-partname" class="input-field" placeholder="e.g. RAM DDR4 16GB">
+          </div>
+          <div><label for="up-partdesc" class="block text-sm font-medium text-gray-700 mb-1">Description</label><textarea id="up-partdesc" class="input-field" rows="3" placeholder="Describe this part..."></textarea>
+          </div>
+          <div><label for="up-partprice" class="block text-sm font-medium text-gray-700 mb-1">Price ($)</label><input type="number" id="up-partprice" class="input-field" placeholder="0.00" step="0.01" min="0">
+          </div>
+         </div><!-- Software Fields -->
+         <div id="fields-software" class="hidden space-y-4">
+          <div><label for="up-swname" class="block text-sm font-medium text-gray-700 mb-1">Software Name</label><input type="text" id="up-swname" class="input-field" placeholder="e.g. Adobe Photoshop">
+          </div>
+          <div>
+           <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+           <div class="flex gap-4">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="sw-type" value="purchase" class="accent-teal-700" checked onchange="updateSoftwareFields()"> <span class="font-medium text-sm">Purchase</span></label> <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="sw-type" value="subscription" class="accent-teal-700" onchange="updateSoftwareFields()"> <span class="font-medium text-sm">Subscription</span></label> <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="sw-type" value="rent" class="accent-teal-700" onchange="updateSoftwareFields()"> <span class="font-medium text-sm">Rent</span></label>
+           </div>
+          </div><!-- Purchase -->
+          <div id="sw-purchase-field" class="space-y-3">
+           <div><label for="up-swprice" class="block text-sm font-medium text-gray-700 mb-1">Price ($)</label><input type="number" id="up-swprice" class="input-field" placeholder="0.00" step="0.01" min="0">
+           </div>
+          </div>
+         </div><button type="submit" id="upload-btn" class="btn-primary w-full text-center">Upload Product</button>
+        </div>
+       </form>
+      </div><!-- My Products List -->
+      <div id="seller-products" class="hidden">
+       <div id="seller-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+       <div id="seller-products-empty" class="text-center py-12 text-gray-400">
+        <p class="font-medium">No products uploaded yet</p>
+       </div>
+      </div><!-- Orders for Seller -->
+      <div id="seller-orders" class="hidden">
+       <div id="seller-orders-list" class="space-y-4"></div>
+       <div id="seller-orders-empty" class="text-center py-12 text-gray-400">
+        <p class="font-medium">No orders received yet</p>
+       </div>
+      </div><!-- Payment Method Setup -->
+      <div id="seller-payments" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+       <h3 class="font-bold text-lg text-gray-900 mb-4">Register Payment Method</h3>
+       <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4 text-sm text-amber-800">
+        <p><strong>📌 Service Fee:</strong> The company charges 2% on all withdrawals.</p>
+       </div>
+       <div class="space-y-4">
+        <div><label class="block text-sm font-medium text-gray-700 mb-3">Select Payment Method</label>
+         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2"><label class="flex items-center gap-2 p-2 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700 transition"><input type="radio" name="payment-type" value="easypaisa" onchange="updatePaymentFields()" class="accent-teal-700"> <span class="font-medium text-xs">EasyPaisa</span></label> <label class="flex items-center gap-2 p-2 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700 transition"><input type="radio" name="payment-type" value="jazzcash" onchange="updatePaymentFields()" class="accent-teal-700"> <span class="font-medium text-xs">JazzCash</span></label> <label class="flex items-center gap-2 p-2 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700 transition"><input type="radio" name="payment-type" value="nayapay" onchange="updatePaymentFields()" class="accent-teal-700"> <span class="font-medium text-xs">Naya Pay</span></label> <label class="flex items-center gap-2 p-2 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700 transition"><input type="radio" name="payment-type" value="sadapay" onchange="updatePaymentFields()" class="accent-teal-700"> <span class="font-medium text-xs">Sada Pay</span></label> <label class="flex items-center gap-2 p-2 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700 transition"><input type="radio" name="payment-type" value="bank" onchange="updatePaymentFields()" class="accent-teal-700"> <span class="font-medium text-xs">Bank</span></label>
+         </div>
+        </div>
+        <form id="payment-method-form" onsubmit="handleSavePaymentMethod(event)"><!-- Mobile Wallets -->
+         <div id="fields-mobile-wallet" class="hidden space-y-4">
+          <div><label for="pm-account-name" class="block text-sm font-medium text-gray-700 mb-1">Account Name</label><input type="text" id="pm-account-name" class="input-field" placeholder="Your full name" required>
+          </div>
+          <div><label for="pm-account-number" class="block text-sm font-medium text-gray-700 mb-1">Account Number (Phone)</label><input type="text" id="pm-account-number" class="input-field" placeholder="Your phone number" required>
+          </div>
+         </div><!-- Bank Transfer -->
+         <div id="fields-bank" class="hidden space-y-4">
+          <div><label for="pm-account-name-bank" class="block text-sm font-medium text-gray-700 mb-1">Account Name</label><input type="text" id="pm-account-name-bank" class="input-field" placeholder="Your bank account name" required>
+          </div>
+          <div><label for="pm-iban" class="block text-sm font-medium text-gray-700 mb-1">IBAN / Account Number</label><input type="text" id="pm-iban" class="input-field" placeholder="Your IBAN or account number" required>
+          </div>
+         </div><button type="submit" id="save-payment-method-btn" class="btn-primary w-full text-center mt-4">Save Payment Method</button>
+        </form>
+       </div>
+       <div id="current-payment-method" class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg hidden">
+        <p class="text-sm font-medium text-green-800" id="payment-method-display"></p>
+       </div>
+      </div><!-- Payment History -->
+      <div id="seller-paymenthistory" class="hidden">
+       <h3 class="font-bold text-lg text-gray-900 mb-4">Payment History</h3>
+       <div id="seller-payment-list" class="space-y-4"></div>
+       <div id="seller-payment-empty" class="text-center py-12 text-gray-400">
+        <p class="font-medium">No payments received yet</p>
+       </div>
+      </div><!-- Withdraw Section -->
+      <div id="seller-withdraw" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+       <h3 class="font-bold text-lg text-gray-900 mb-4">Request Withdrawal</h3>
+       <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-sm text-blue-800">
+        <p><strong>💳 Current Wallet Balance:</strong> $<span id="withdraw-balance-display">0.00</span></p>
+        <p class="text-xs mt-1">Service Fee: 2% will be deducted from your withdrawal amount</p>
+       </div>
+       <form id="withdraw-form" onsubmit="handleRequestWithdraw(event)">
+        <div class="space-y-4">
+         <div><label for="wd-amount" class="block text-sm font-medium text-gray-700 mb-1">Withdrawal Amount ($)</label><input type="number" id="wd-amount" class="input-field" placeholder="0.00" step="0.01" min="0" required onchange="calculateWithdrawFee()">
+          <p class="text-xs text-gray-500 mt-1">After 2% fee: $<span id="wd-after-fee">0.00</span></p>
+         </div><button type="submit" id="withdraw-btn" class="btn-primary w-full text-center">Request Withdrawal</button>
+        </div>
+       </form>
+      </div><!-- Withdraw History -->
+      <div id="seller-withdrawhistory" class="hidden">
+       <h3 class="font-bold text-lg text-gray-900 mb-4">Withdrawal History</h3>
+       <div id="seller-withdraw-list" class="space-y-4"></div>
+       <div id="seller-withdraw-empty" class="text-center py-12 text-gray-400">
+        <p class="font-medium">No withdrawal requests yet</p>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: BUYER DASHBOARD ============ -->
+   <div id="page-buyer-dashboard" class="page hidden fade-in">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+     <div class="flex items-center justify-between mb-8">
+      <div>
+       <h2 class="font-display text-2xl text-gray-900">Buyer Dashboard</h2>
+       <p class="text-gray-500 text-sm" id="buyer-welcome"></p>
+      </div><button onclick="navigateTo('home')" class="btn-secondary text-sm py-2 px-4">Browse Products</button>
+     </div>
+     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+      <div class="stat-card">
+       <p class="text-sm text-teal-700 font-medium">My Orders</p>
+       <p class="text-3xl font-bold text-gray-900" id="buyer-order-count">0</p>
+      </div>
+      <div class="stat-card">
+       <p class="text-sm text-teal-700 font-medium">Pending Payments</p>
+       <p class="text-3xl font-bold text-gray-900" id="buyer-pending-count">0</p>
+      </div>
+     </div>
+     <div class="flex gap-2 mb-6">
+      <button onclick="buyerTab('orders')" class="px-5 py-2 rounded-full font-medium text-sm tab-active" id="btab-orders">Orders</button> <button onclick="buyerTab('payments')" class="px-5 py-2 rounded-full font-medium text-sm tab-inactive" id="btab-payments">Payment History</button>
+     </div><!-- My Orders -->
+     <div id="buyer-orders" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <div id="buyer-orders-list" class="space-y-4"></div>
+      <div id="buyer-orders-empty" class="text-center py-12 text-gray-400">
+       <p class="font-medium">No orders placed yet</p><button onclick="navigateTo('home')" class="btn-primary mt-4 text-sm">Browse Products</button>
+      </div>
+     </div><!-- Payment History -->
+     <div id="buyer-payments" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <div id="buyer-payment-list" class="space-y-4"></div>
+      <div id="buyer-payment-empty" class="text-center py-12 text-gray-400">
+       <p class="font-medium">No payment history</p>
+      </div>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: PRODUCT DETAIL ============ -->
+   <div id="page-product" class="page hidden fade-in">
+    <div class="max-w-4xl mx-auto px-4 py-8">
+     <button onclick="navigateTo('home')" class="flex items-center gap-1 text-teal-700 font-medium mb-6 hover:underline"><i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back to Products</button>
+     <div id="product-detail-content" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+     </div>
+    </div>
+   </div><!-- ============ PAGE: PAYMENT CHECKOUT ============ -->
+   <div id="page-payment-checkout" class="page hidden fade-in">
+    <div class="max-w-2xl mx-auto px-4 py-8">
+     <button onclick="navigateTo('product')" class="flex items-center gap-1 text-teal-700 font-medium mb-6 hover:underline"><i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back</button>
+     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <h2 class="font-display text-xl text-gray-900 mb-2">Select Payment Method</h2>
+      <div id="payment-product-summary" class="p-4 bg-gray-50 rounded-lg mb-6"></div>
+      <form id="payment-method-select-form" onsubmit="handlePaymentMethodSelect(event)">
+       <div class="space-y-4">
+        <div><label class="block text-sm font-medium text-gray-700 mb-3">Choose Payment Method</label>
+         <div class="grid grid-cols-1 gap-3"><label class="payment-option" onclick="selectPaymentMethod('nayapay')"> <input type="radio" name="buy-payment-method" value="nayapay" class="accent-teal-700 hidden"> <p class="font-bold text-sm">Naya Pay</p><p class="text-xs text-gray-500 mt-1">Account: Muhammad Ramzan ul Sami</p><p class="text-xs text-gray-500">03198595421</p></label> <label class="payment-option" onclick="selectPaymentMethod('easypaisa')"> <input type="radio" name="buy-payment-method" value="easypaisa" class="accent-teal-700 hidden"> <p class="font-bold text-sm">EasyPaisa</p><p class="text-xs text-gray-500 mt-1">Account: Muhammad Ramzan Al Sami</p><p class="text-xs text-gray-500">03198595421</p></label> <label class="payment-option" onclick="selectPaymentMethod('jazzcash')"> <input type="radio" name="buy-payment-method" value="jazzcash" class="accent-teal-700 hidden"> <p class="font-bold text-sm">JazzCash</p><p class="text-xs text-gray-500 mt-1">Account: Muhammad Ramzan ul Sami</p><p class="text-xs text-gray-500">03198595421</p></label> <label class="payment-option" onclick="selectPaymentMethod('sadapay')"> <input type="radio" name="buy-payment-method" value="sadapay" class="accent-teal-700 hidden"> <p class="font-bold text-sm">Sada Pay</p><p class="text-xs text-gray-500 mt-1">Account: Muhammad Ramzan ul Sami</p><p class="text-xs text-gray-500">03198595421</p></label>
+         </div>
+        </div><button type="submit" class="btn-primary w-full text-center">Continue to Payment</button>
+       </div>
+      </form>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: SEND PAYMENT ============ -->
+   <div id="page-send-payment" class="page hidden fade-in">
+    <div class="max-w-2xl mx-auto px-4 py-8">
+     <button onclick="navigateTo('payment-checkout')" class="flex items-center gap-1 text-teal-700 font-medium mb-6 hover:underline"><i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back</button>
+     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <h2 class="font-display text-xl text-gray-900 mb-2">Send Payment</h2>
+      <div id="payment-send-details" class="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-6"></div>
+      <div class="text-center py-8 bg-gray-50 rounded-lg mb-6">
+       <p class="text-sm text-gray-600 mb-2">Please send payment to the account details above</p>
+       <p class="text-2xl font-bold text-teal-700" id="payment-amount-display">$0.00</p>
+      </div><button onclick="navigateTo('payment-proof')" class="btn-primary w-full text-center">I Have Sent Payment</button>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: PAYMENT PROOF ============ -->
+   <div id="page-payment-proof" class="page hidden fade-in">
+    <div class="max-w-2xl mx-auto px-4 py-8">
+     <button onclick="navigateTo('send-payment')" class="flex items-center gap-1 text-teal-700 font-medium mb-6 hover:underline"><i data-lucide="arrow-left" style="width:16px;height:16px"></i> Back</button>
+     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+      <h2 class="font-display text-xl text-gray-900 mb-2">Payment Proof</h2>
+      <form id="proof-form" onsubmit="handlePaymentProof(event)">
+       <div class="space-y-4">
+        <div><label for="proof-amount" class="block text-sm font-medium text-gray-700 mb-1">Amount Sent ($)</label><input type="number" id="proof-amount" class="input-field" placeholder="0.00" step="0.01" min="0" required>
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-2">Transaction ID Type</label>
+         <div class="space-y-2"><label class="flex items-center gap-2 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700"> <input type="radio" name="txn-type" value="txn-id" class="accent-teal-700" onchange="updateTxnFields()"> <span class="font-medium">Transaction ID</span> <span class="text-xs text-gray-500">(11 digits)</span> </label> <label class="flex items-center gap-2 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-teal-700"> <input type="radio" name="txn-type" value="ref-number" class="accent-teal-700" onchange="updateTxnFields()"> <span class="font-medium">Reference Number</span> </label>
+         </div>
+        </div>
+        <div id="txn-field" class="hidden"><label for="txn-input" class="block text-sm font-medium text-gray-700 mb-1" id="txn-label">Transaction ID</label><input type="text" id="txn-input" class="input-field" placeholder="" required>
+        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-2">Payment Screenshot</label>
+         <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-teal-700 transition" onclick="document.getElementById('proof-screenshot').click()"><i data-lucide="upload" class="mx-auto text-gray-400 mb-2" style="width:32px;height:32px"></i>
+          <p class="text-sm font-medium text-gray-600">Click to upload screenshot</p>
+          <p class="text-xs text-gray-400 mt-1" id="screenshot-name">No file selected</p>
+         </div><input type="file" id="proof-screenshot" class="hidden" accept="image/*" onchange="handleScreenshotUpload(event)">
+        </div>
+        <div><label for="proof-email" class="block text-sm font-medium text-gray-700 mb-1">Your Email</label><input type="email" id="proof-email" class="input-field" placeholder="your@email.com" required>
+        </div><button type="submit" id="proof-btn" class="btn-primary w-full text-center">Submit Payment Proof</button>
+       </div>
+      </form>
+      <div id="proof-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"></div>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: ADMIN DASHBOARD ============ -->
+   <div id="page-admin" class="page hidden fade-in">
+    <div class="max-w-6xl mx-auto px-4 py-8">
+     <div class="flex items-center justify-between mb-8">
+      <div>
+       <h2 class="font-display text-2xl text-gray-900">Admin Dashboard</h2>
+       <p class="text-gray-500 text-sm">Manage marketplace &amp; payments</p>
+      </div><button onclick="adminLogout()" class="flex items-center gap-1 text-sm text-gray-600 hover:text-red-600 font-medium"><i data-lucide="log-out" style="width:16px;height:16px"></i> Admin Logout</button>
+     </div>
+     <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
+      <div class="stat-card">
+       <p class="text-sm text-teal-700 font-medium">Total Users</p>
+       <p class="text-3xl font-bold text-gray-900" id="admin-users-count">0</p>
+      </div>
+      <div class="stat-card">
+       <p class="text-sm text-teal-700 font-medium">Pending Payments</p>
+       <p class="text-3xl font-bold text-gray-900" id="admin-pending-payments">0</p>
+      </div>
+      <div class="stat-card">
+       <p class="text-sm text-teal-700 font-medium">Pending Withdrawals</p>
+       <p class="text-3xl font-bold text-gray-900" id="admin-pending-withdrawals">0</p>
+      </div>
+      <div class="stat-card">
+       <p class="text-sm text-teal-700 font-medium">Total Orders</p>
+       <p class="text-3xl font-bold text-gray-900" id="admin-orders-count">0</p>
+      </div>
+     </div>
+     <div class="flex gap-2 mb-6 flex-wrap">
+      <button onclick="adminTab('payments')" class="px-5 py-2 rounded-full font-medium text-sm tab-active" id="atab-payments">Pending Payments</button> <button onclick="adminTab('withdrawals')" class="px-5 py-2 rounded-full font-medium text-sm tab-inactive" id="atab-withdrawals">Withdrawals</button> <button onclick="adminTab('users')" class="px-5 py-2 rounded-full font-medium text-sm tab-inactive" id="atab-users">Users</button>
+     </div><!-- Pending Payments -->
+     <div id="admin-payments" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div id="admin-payments-list" class="divide-y divide-gray-200"></div>
+      <div id="admin-payments-empty" class="text-center py-12 text-gray-400">
+       <p class="font-medium">No pending payments</p>
+      </div>
+     </div><!-- Withdrawals -->
+     <div id="admin-withdrawals" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div id="admin-withdrawals-list" class="divide-y divide-gray-200"></div>
+      <div id="admin-withdrawals-empty" class="text-center py-12 text-gray-400">
+       <p class="font-medium">No pending withdrawals</p>
+      </div>
+     </div><!-- Users -->
+     <div id="admin-users" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
+      <table class="w-full text-sm">
+       <thead class="bg-gray-50">
+        <tr>
+         <th class="text-left p-3 font-medium text-gray-600">Name</th>
+         <th class="text-left p-3 font-medium text-gray-600">Username</th>
+         <th class="text-left p-3 font-medium text-gray-600">Email</th>
+         <th class="text-left p-3 font-medium text-gray-600">Role</th>
+        </tr>
+       </thead>
+       <tbody id="admin-users-tbody"></tbody>
+      </table>
+     </div>
+    </div>
+   </div><!-- ============ PAGE: ADMIN LOGIN ============ -->
+   <div id="page-admin-login" class="page hidden fade-in">
+    <div class="max-w-md mx-auto px-4 py-16">
+     <div class="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+      <div class="text-center mb-8">
+       <div class="w-16 h-16 rounded-2xl bg-gray-900 flex items-center justify-center mx-auto mb-4"><i data-lucide="shield" class="text-white" style="width:32px;height:32px"></i>
+       </div>
+       <h2 class="font-display text-2xl text-gray-900">Admin Login</h2>
+      </div>
+      <form onsubmit="handleAdminLogin(event)">
+       <div class="space-y-4">
+        <div><label for="admin-user" class="block text-sm font-medium text-gray-700 mb-1">Admin Username</label><input type="text" id="admin-user" class="input-field" required>
+        </div>
+        <div><label for="admin-pass" class="block text-sm font-medium text-gray-700 mb-1">Admin Password</label><input type="password" id="admin-pass" class="input-field" required>
+        </div><button type="submit" class="btn-primary w-full text-center">Login as Admin</button>
+       </div>
+      </form>
+      <div id="admin-login-error" class="hidden mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"></div>
+      <p class="text-center text-xs text-gray-400 mt-4">Default: admin / admin123</p>
+     </div>
+    </div>
+   </div><!-- FOOTER -->
+   <footer class="bg-gray-900 text-gray-400 py-8 px-4 mt-auto">
+    <div class="max-w-6xl mx-auto text-center">
+     <p class="text-sm">© 2024 Tech Marketplace. All rights reserved.</p>
+     <p class="text-xs mt-1">Demo Application — <button onclick="navigateTo('admin-login')" class="text-teal-400 hover:underline">Admin Panel</button></p>
+    </div>
+   </footer>
+   <script>
+// ==================== STATE ====================
+let allData = [];
+let currentUser = null;
+let currentPage = 'home';
+let currentFilter = 'all';
+let selectedProduct = null;
+let selectedPaymentMethod = null;
+let uploadedScreenshot = null;
+let isAdminLoggedIn = false;
+
+const ADMIN_USER = 'admin';
+const ADMIN_PASS = 'admin123';
+const SERVICE_FEE = 0.02; // 2%
+
+// ==================== DEFAULT CONFIG ====================
+const defaultConfig = {
+  site_title: 'Tech Marketplace',
+  site_tagline: 'Buy & Sell Tech Products',
+  background_color: '#f9fafb',
+  surface_color: '#ffffff',
+  text_color: '#111827',
+  primary_action_color: '#0f766e',
+  secondary_action_color: '#d1d5db',
+  font_family: 'DM Sans',
+  font_size: 16
+};
+
+// ==================== ELEMENT SDK ====================
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    const bg = config.background_color || defaultConfig.background_color;
+    const surface = config.surface_color || defaultConfig.surface_color;
+    const text = config.text_color || defaultConfig.text_color;
+    const primary = config.primary_action_color || defaultConfig.primary_action_color;
+    const secondary = config.secondary_action_color || defaultConfig.secondary_action_color;
+    const font = config.font_family || defaultConfig.font_family;
+    const size = config.font_size || defaultConfig.font_size;
+
+    document.querySelector('.app-root').style.backgroundColor = bg;
+    document.querySelectorAll('.bg-white').forEach(el => el.style.backgroundColor = surface);
+    document.body.style.fontFamily = `${font}, DM Sans, sans-serif`;
+    document.body.style.fontSize = `${size}px`;
+
+    const t = config.site_title || defaultConfig.site_title;
+    const tl = config.site_tagline || defaultConfig.site_tagline;
+    const nt = document.getElementById('nav-title'); if(nt) nt.textContent = t;
+    const ntl = document.getElementById('nav-tagline'); if(ntl) ntl.textContent = tl;
+    const ht = document.getElementById('hero-title'); if(ht) ht.textContent = t;
+    const htl = document.getElementById('hero-tagline'); if(htl) htl.textContent = tl;
+  },
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+      { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+      { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+      { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+      { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+    ],
+    borderables: [],
+    fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+    fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['site_title', config.site_title || defaultConfig.site_title],
+    ['site_tagline', config.site_tagline || defaultConfig.site_tagline]
+  ])
+});
+
+// ==================== DATA SDK ====================
+const dataHandler = {
+  onDataChanged(data) {
+    allData = data;
+    renderCurrentPage();
+  }
+};
+
+(async () => {
+  const r = await window.dataSdk.init(dataHandler);
+  if (!r.isOk) console.error('Data SDK init failed');
+})();
+
+// ==================== HELPERS ====================
+function getUsers() { return allData.filter(d => d.type === 'user'); }
+function getProducts() { return allData.filter(d => d.type === 'product'); }
+function getOrders() { return allData.filter(d => d.type === 'order'); }
+function getPayments() { return allData.filter(d => d.type === 'payment'); }
+function getWithdrawals() { return allData.filter(d => d.type === 'withdrawal'); }
+function getPaymentMethods() { return allData.filter(d => d.type === 'paymentMethod'); }
+
+function toast(msg, type='success') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.background = type === 'success' ? '#0f766e' : type === 'error' ? '#dc2626' : '#d97706';
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function showSuccessModal(title, message, redirectPage='home') {
+  document.getElementById('success-title').textContent = title;
+  document.getElementById('success-message').textContent = message;
+  const modal = document.getElementById('success-modal');
+  modal.style.display = 'flex';
+  modal.classList.remove('hidden');
+  setTimeout(() => {
+    closeSuccessModal(redirectPage);
+  }, 2000);
+}
+
+function closeSuccessModal(redirectPage='home') {
+  const modal = document.getElementById('success-modal');
+  modal.style.display = 'none';
+  modal.classList.add('hidden');
+  navigateTo(redirectPage);
+}
+
+function getProductDisplayName(p) {
+  if (p.category === 'parts') return p.partName || 'Part';
+  if (p.category === 'software') return p.softwareName || 'Software';
+  return p.productName || 'Product';
+}
+
+function getProductPrice(p) {
+  if (p.category === 'parts') return p.partPrice || '0';
+  if (p.category === 'software') return p.softwarePrice || '0';
+  return p.productPrice || '0';
+}
+
+function getProductDesc(p) {
+  if (p.category === 'parts') return p.partDescription || '';
+  if (p.category === 'software') return p.softwareDescription || '';
+  return p.productDescription || '';
+}
+
+function getCategoryLabel(cat) {
+  const m = { new: 'New Device', used: 'Used Device', parts: 'Part/Component', software: 'Tool/Software' };
+  return m[cat] || cat;
+}
+
+function getCategoryColor(cat) {
+  const m = { new: 'bg-teal-100 text-teal-800', used: 'bg-amber-100 text-amber-800', parts: 'bg-blue-100 text-blue-800', software: 'bg-purple-100 text-purple-800' };
+  return m[cat] || 'bg-gray-100 text-gray-800';
+}
+
+function getUserWalletBalance(username) {
+  const balance = getPayments().filter(p => p.sellerId === username && p.paymentApprovalStatus === 'approved').reduce((sum, p) => sum + (parseFloat(p.paymentAmount) || 0), 0);
+  const withdrawn = getWithdrawals().filter(w => w.sellerId === username && w.withdrawStatus === 'approved').reduce((sum, w) => sum + (parseFloat(w.withdrawAmount) || 0), 0);
+  return Math.max(0, balance - withdrawn);
+}
+
+// ==================== NAVIGATION ====================
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  const el = document.getElementById('page-' + page);
+  if (el) { el.classList.remove('hidden'); el.classList.add('fade-in'); }
+  currentPage = page;
+
+  if (page === 'dashboard') {
+    if (currentUser) {
+      navigateTo(currentUser.role === 'seller' ? 'seller-dashboard' : 'buyer-dashboard');
+      return;
+    } else {
+      navigateTo('login');
+      return;
+    }
+  }
+
+  updateNavbar();
+  renderCurrentPage();
+  window.scrollTo(0, 0);
+}
+
+function updateNavbar() {
+  const v = document.getElementById('nav-links-visitor');
+  const u = document.getElementById('nav-links-user');
+  if (currentUser) {
+    v.style.display = 'none';
+    u.style.display = 'flex';
+    document.getElementById('nav-dashboard-label').textContent = currentUser.role === 'seller' ? 'Seller Dashboard' : 'My Orders';
+  } else {
+    v.style.display = 'flex';
+    u.style.display = 'none';
+  }
+}
+
+function scrollToCategories() {
+  document.getElementById('categories-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ==================== RENDERING ====================
+function renderCurrentPage() {
+  if (currentPage === 'home') renderHome();
+  if (currentPage === 'seller-dashboard') renderSellerDashboard();
+  if (currentPage === 'buyer-dashboard') renderBuyerDashboard();
+  if (currentPage === 'admin') renderAdmin();
+  if (currentPage === 'product') renderProductDetail();
+}
+
+function renderHome() {
+  const products = getProducts();
+  const filtered = currentFilter === 'all' ? products : products.filter(p => p.category === currentFilter);
+  const grid = document.getElementById('products-grid');
+
+  ['all','new','used','parts','software'].forEach(f => {
+    const btn = document.getElementById('filter-' + f);
+    if (btn) {
+      btn.className = f === currentFilter
+        ? 'text-sm px-4 py-2 rounded-full font-medium bg-teal-700 text-white'
+        : 'text-sm px-4 py-2 rounded-full font-medium bg-gray-200 text-gray-700';
+    }
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="col-span-full text-center py-16 text-gray-400"><p class="text-lg font-medium">No products found</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const name = getProductDisplayName(p);
+    const price = getProductPrice(p);
+    return `<div class="prod-card bg-white rounded-xl border border-gray-100 overflow-hidden cursor-pointer" onclick="viewProduct('${p.__backendId}')">
+      <div class="w-full h-40 bg-gradient-to-br from-teal-50 to-emerald-50 flex items-center justify-center"><i data-lucide="package" class="text-teal-300" style="width:40px;height:40px"></i></div>
+      <div class="p-4">
+        <span class="text-xs font-medium px-2 py-1 rounded-full ${getCategoryColor(p.category)}">${getCategoryLabel(p.category)}</span>
+        <h4 class="font-bold text-gray-900 mt-2 truncate">${name}</h4>
+        <p class="text-teal-700 font-bold text-lg mt-1">$${price}</p>
+      </div>
+    </div>`;
+  }).join('');
+  lucide.createIcons();
+}
+
+function renderProductDetail() {
+  const p = selectedProduct;
+  if (!p) return;
+  const name = getProductDisplayName(p);
+  const price = getProductPrice(p);
+  const desc = getProductDesc(p);
+
+  document.getElementById('product-detail-content').innerHTML = `
+    <div class="w-full h-64 bg-gradient-to-br from-teal-50 to-emerald-50 flex items-center justify-center"><i data-lucide="package" class="text-teal-300" style="width:64px;height:64px"></i></div>
+    <div class="p-6">
+      <span class="text-xs font-medium px-2 py-1 rounded-full ${getCategoryColor(p.category)}">${getCategoryLabel(p.category)}</span>
+      <h2 class="font-display text-2xl text-gray-900 mt-3">${name}</h2>
+      <p class="text-teal-700 font-bold text-2xl mt-2">$${price}</p>
+      <div class="mt-4 space-y-2">
+        <p class="text-gray-600">${desc}</p>
+      </div>
+      ${currentUser && currentUser.role === 'buyer' ? `<button onclick="initiateBuyNow('${p.__backendId}')" class="btn-primary mt-6 w-full text-center text-lg py-3">Buy Now</button>` : `<button onclick="navigateTo('login')" class="btn-primary mt-6 w-full text-center text-lg py-3">Login to Buy</button>`}
+    </div>`;
+  lucide.createIcons();
+}
+
+function renderSellerDashboard() {
+  if (!currentUser) return;
+  document.getElementById('seller-welcome').textContent = `Welcome, ${currentUser.fullName}`;
+  
+  const balance = getUserWalletBalance(currentUser.username);
+  document.getElementById('seller-wallet-balance').textContent = '$' + balance.toFixed(2);
+  document.getElementById('seller-wallet-display').textContent = '$' + balance.toFixed(2);
+  document.getElementById('withdraw-balance-display').textContent = balance.toFixed(2);
+
+  const myProducts = getProducts().filter(p => p.sellerId === currentUser.username);
+  const myOrders = getOrders().filter(o => {
+    const prod = getProducts().find(p => p.__backendId === o.orderProductId);
+    return prod && prod.sellerId === currentUser.username;
+  });
+
+  document.getElementById('seller-product-count').textContent = myProducts.length;
+  document.getElementById('seller-order-count').textContent = myOrders.length;
+
+  // Check if payment method is set
+  const paymentMethod = getPaymentMethods().find(pm => pm.sellerId === currentUser.username);
+  if (paymentMethod) {
+    const methodDisplay = `${paymentMethod.paymentMethodType.toUpperCase()}: ${paymentMethod.paymentAccountName}`;
+    document.getElementById('current-payment-method').classList.remove('hidden');
+    document.getElementById('payment-method-display').textContent = '✓ ' + methodDisplay;
+  }
+
+  // My Products
+  const list = document.getElementById('seller-products-list');
+  const empty = document.getElementById('seller-products-empty');
+  if (myProducts.length === 0) {
+    list.innerHTML = '';
+    empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    list.innerHTML = myProducts.map(p => {
+      const name = getProductDisplayName(p);
+      const price = getProductPrice(p);
+      return `<div class="bg-white rounded-xl border border-gray-100 p-4">
+        <span class="text-xs font-medium px-2 py-1 rounded-full ${getCategoryColor(p.category)}">${getCategoryLabel(p.category)}</span>
+        <h4 class="font-bold text-gray-900 mt-2">${name}</h4>
+        <p class="text-teal-700 font-bold mt-1">$${price}</p>
+        <button onclick="deleteProduct('${p.__backendId}')" class="btn-danger text-xs mt-3">Delete</button>
+      </div>`;
+    }).join('');
+  }
+
+  // My Orders
+  const oList = document.getElementById('seller-orders-list');
+  const oEmpty = document.getElementById('seller-orders-empty');
+  if (myOrders.length === 0) {
+    oList.innerHTML = '';
+    oEmpty.classList.remove('hidden');
+  } else {
+    oEmpty.classList.add('hidden');
+    oList.innerHTML = myOrders.map(o => {
+      const prod = getProducts().find(p => p.__backendId === o.orderProductId);
+      const prodName = prod ? getProductDisplayName(prod) : 'Unknown';
+      const statusColor = o.orderStatus === 'delivered' ? 'text-green-600' : o.orderStatus === 'cancelled' ? 'text-red-600' : 'text-amber-600';
+      return `<div class="bg-white rounded-xl border border-gray-100 p-4">
+        <h4 class="font-bold text-gray-900">${prodName}</h4>
+        <p class="text-sm text-gray-500">Buyer: ${o.buyerName} | ${o.buyerPhone}</p>
+        <p class="text-sm font-medium ${statusColor} capitalize">${o.orderStatus || 'pending'}</p>
+      </div>`;
+    }).join('');
+  }
+
+  // Payment History
+  const paymentList = document.getElementById('seller-payment-list');
+  const paymentEmpty = document.getElementById('seller-payment-empty');
+  const payments = getPayments().filter(p => p.sellerId === currentUser.username);
+  if (payments.length === 0) {
+    paymentList.innerHTML = '';
+    paymentEmpty.classList.remove('hidden');
+  } else {
+    paymentEmpty.classList.add('hidden');
+    paymentList.innerHTML = payments.map(p => {
+      const statusColor = p.paymentApprovalStatus === 'approved' ? 'text-green-600' : p.paymentApprovalStatus === 'rejected' ? 'text-red-600' : 'text-amber-600';
+      return `<div class="bg-white rounded-xl border border-gray-100 p-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="font-bold text-gray-900">$${p.paymentAmount}</p>
+            <p class="text-sm text-gray-500">From: ${p.buyerName} | ${p.paymentMethod}</p>
+            <p class="text-xs text-gray-400">${new Date(p.createdAt).toLocaleDateString()}</p>
+          </div>
+          <span class="text-sm font-bold ${statusColor} capitalize">${p.paymentApprovalStatus || 'pending'}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Withdraw History
+  const withdrawList = document.getElementById('seller-withdraw-list');
+  const withdrawEmpty = document.getElementById('seller-withdraw-empty');
+  const withdrawals = getWithdrawals().filter(w => w.sellerId === currentUser.username);
+  if (withdrawals.length === 0) {
+    withdrawList.innerHTML = '';
+    withdrawEmpty.classList.remove('hidden');
+  } else {
+    withdrawEmpty.classList.add('hidden');
+    withdrawList.innerHTML = withdrawals.map(w => {
+      const statusColor = w.withdrawStatus === 'approved' ? 'text-green-600' : w.withdrawStatus === 'rejected' ? 'text-red-600' : 'text-amber-600';
+      const fee = parseFloat(w.withdrawAmount) * SERVICE_FEE;
+      const net = parseFloat(w.withdrawAmount) - fee;
+      return `<div class="bg-white rounded-xl border border-gray-100 p-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="font-bold text-gray-900">$${w.withdrawAmount}</p>
+            <p class="text-xs text-gray-500">Fee (2%): -$${fee.toFixed(2)} | Net: $${net.toFixed(2)}</p>
+            <p class="text-xs text-gray-500">Method: ${w.withdrawMethod}</p>
+            <p class="text-xs text-gray-400">${new Date(w.createdAt).toLocaleDateString()}</p>
+          </div>
+          <span class="text-sm font-bold ${statusColor} capitalize">${w.withdrawStatus || 'pending'}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderBuyerDashboard() {
+  if (!currentUser) return;
+  document.getElementById('buyer-welcome').textContent = `Welcome, ${currentUser.fullName}`;
+
+  const myOrders = getOrders().filter(o => o.buyerId === currentUser.username);
+  const pendingPayments = getPayments().filter(p => p.buyerId === currentUser.username && p.paymentApprovalStatus !== 'approved');
+  
+  document.getElementById('buyer-order-count').textContent = myOrders.length;
+  document.getElementById('buyer-pending-count').textContent = pendingPayments.length;
+
+  // Orders
+  const list = document.getElementById('buyer-orders-list');
+  const empty = document.getElementById('buyer-orders-empty');
+  if (myOrders.length === 0) {
+    list.innerHTML = '';
+    empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    list.innerHTML = myOrders.map(o => {
+      const prod = getProducts().find(p => p.__backendId === o.orderProductId);
+      const prodName = prod ? getProductDisplayName(prod) : 'Unknown';
+      const price = prod ? getProductPrice(prod) : '?';
+      const statusColor = o.orderStatus === 'delivered' ? 'text-green-600' : o.orderStatus === 'cancelled' ? 'text-red-600' : 'text-amber-600';
+      const payment = getPayments().find(p => p.orderId === o.orderId);
+      const paymentStatus = payment ? payment.paymentApprovalStatus : 'pending';
+      return `<div class="bg-white rounded-xl border border-gray-100 p-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <h4 class="font-bold text-gray-900">${prodName}</h4>
+            <p class="text-teal-700 font-bold">$${price}</p>
+            <p class="text-xs text-gray-500">Order: ${o.orderId}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-bold ${statusColor} capitalize">${o.orderStatus || 'pending'}</p>
+            <p class="text-xs text-gray-500 capitalize">Payment: ${paymentStatus}</p>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Payment History
+  const paymentList = document.getElementById('buyer-payment-list');
+  const paymentEmpty = document.getElementById('buyer-payment-empty');
+  const payments = getPayments().filter(p => p.buyerId === currentUser.username);
+  if (payments.length === 0) {
+    paymentList.innerHTML = '';
+    paymentEmpty.classList.remove('hidden');
+  } else {
+    paymentEmpty.classList.add('hidden');
+    paymentList.innerHTML = payments.map(p => {
+      const statusColor = p.paymentApprovalStatus === 'approved' ? 'text-green-600' : p.paymentApprovalStatus === 'rejected' ? 'text-red-600' : 'text-amber-600';
+      return `<div class="bg-white rounded-xl border border-gray-100 p-4">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="font-bold text-gray-900">$${p.paymentAmount}</p>
+            <p class="text-sm text-gray-500">${p.paymentMethod}</p>
+            <p class="text-xs text-gray-400">${new Date(p.createdAt).toLocaleDateString()}</p>
+          </div>
+          <span class="text-sm font-bold ${statusColor} capitalize">${p.paymentApprovalStatus || 'pending'}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderAdmin() {
+  const users = getUsers();
+  const payments = getPayments();
+  const withdrawals = getWithdrawals();
+  const orders = getOrders();
+
+  const pendingPayments = payments.filter(p => p.paymentApprovalStatus === 'pending');
+  const pendingWithdrawals = withdrawals.filter(w => w.withdrawStatus === 'pending');
+
+  document.getElementById('admin-users-count').textContent = users.length;
+  document.getElementById('admin-pending-payments').textContent = pendingPayments.length;
+  document.getElementById('admin-pending-withdrawals').textContent = pendingWithdrawals.length;
+  document.getElementById('admin-orders-count').textContent = orders.length;
+
+  // Pending Payments
+  const paymentsList = document.getElementById('admin-payments-list');
+  const paymentsEmpty = document.getElementById('admin-payments-empty');
+  if (pendingPayments.length === 0) {
+    paymentsList.innerHTML = '';
+    paymentsEmpty.classList.remove('hidden');
+  } else {
+    paymentsEmpty.classList.add('hidden');
+    paymentsList.innerHTML = pendingPayments.map(p => {
+      return `<div class="p-4">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="font-bold text-gray-900">${p.buyerName} → ${p.sellerName}</p>
+            <p class="text-sm text-gray-500">Amount: $${p.paymentAmount}</p>
+            <p class="text-sm text-gray-500">Method: ${p.paymentMethod}</p>
+            <p class="text-xs text-gray-400">TXN: ${p.transactionId || p.referenceNumber || 'N/A'}</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="adminApprovePayment('${p.__backendId}')" class="text-xs px-3 py-1 bg-green-100 text-green-700 rounded-lg font-medium">Approve</button>
+          <button onclick="adminRejectPayment('${p.__backendId}')" class="text-xs px-3 py-1 bg-red-100 text-red-700 rounded-lg font-medium">Reject</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Pending Withdrawals
+  const withdrawList = document.getElementById('admin-withdrawals-list');
+  const withdrawEmpty = document.getElementById('admin-withdrawals-empty');
+  if (pendingWithdrawals.length === 0) {
+    withdrawList.innerHTML = '';
+    withdrawEmpty.classList.remove('hidden');
+  } else {
+    withdrawEmpty.classList.add('hidden');
+    withdrawList.innerHTML = pendingWithdrawals.map(w => {
+      const fee = parseFloat(w.withdrawAmount) * SERVICE_FEE;
+      const net = parseFloat(w.withdrawAmount) - fee;
+      return `<div class="p-4">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <p class="font-bold text-gray-900">${w.withdrawMethod}: ${w.withdrawAccountName}</p>
+            <p class="text-sm text-gray-500">Amount: $${w.withdrawAmount} | Fee: $${fee.toFixed(2)} | Net: $${net.toFixed(2)}</p>
+            <p class="text-xs text-gray-500">${w.withdrawAccountNumber || w.withdrawIBAN}</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="adminApproveWithdraw('${w.__backendId}')" class="text-xs px-3 py-1 bg-green-100 text-green-700 rounded-lg font-medium">Approve</button>
+          <button onclick="adminRejectWithdraw('${w.__backendId}')" class="text-xs px-3 py-1 bg-red-100 text-red-700 rounded-lg font-medium">Reject</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Users
+  document.getElementById('admin-users-tbody').innerHTML = users.map(u =>
+    `<tr class="border-t border-gray-100"><td class="p-3">${u.fullName}</td><td class="p-3">${u.username}</td><td class="p-3">${u.email}</td><td class="p-3 capitalize"><span class="text-xs px-2 py-1 rounded-full ${u.role === 'seller' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">${u.role}</span></td></tr>`
+  ).join('') || '<tr><td colspan="4" class="p-6 text-center text-gray-400">No users</td></tr>';
+
+  lucide.createIcons();
+}
+
+// ==================== AUTH ====================
+async function handleSignup(e) {
+  e.preventDefault();
+  const btn = document.getElementById('signup-btn');
+  const errEl = document.getElementById('signup-error');
+  errEl.classList.add('hidden');
+
+  const fullName = document.getElementById('s-fullname').value.trim();
+  const username = document.getElementById('s-username').value.trim().toLowerCase();
+  const email = document.getElementById('s-email').value.trim().toLowerCase();
+  const phone = document.getElementById('s-phone').value.trim();
+  const address = document.getElementById('s-address').value.trim();
+  const role = document.querySelector('input[name="role"]:checked')?.value;
+  const password = document.getElementById('s-password').value;
+  const confirm = document.getElementById('s-confirm').value;
+
+  if (!role) { errEl.textContent = 'Please select Seller or Buyer'; errEl.classList.remove('hidden'); return; }
+  if (password !== confirm) { errEl.textContent = 'Passwords do not match'; errEl.classList.remove('hidden'); return; }
+
+  const existing = getUsers().find(u => u.username === username || u.email === email);
+  if (existing) { errEl.textContent = 'Username or email already exists'; errEl.classList.remove('hidden'); return; }
+
+  if (allData.length >= 999) { toast('Storage limit reached', 'error'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  const r = await window.dataSdk.create({
+    type: 'user', fullName, username, email, phone, address, role, password, createdAt: new Date().toISOString(), walletBalance: '0'
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Create Account';
+
+  if (r.isOk) {
+    toast('Account created successfully!');
+    document.getElementById('signup-form').reset();
+    navigateTo('login');
+  } else {
+    errEl.textContent = 'Failed to create account';
+    errEl.classList.remove('hidden');
+  }
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const emailOrUser = document.getElementById('login-email').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.classList.add('hidden');
+
+  const user = getUsers().find(u => (u.username === emailOrUser || u.email === emailOrUser) && u.password === password);
+  if (!user) {
+    errEl.textContent = 'Invalid credentials';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  currentUser = user;
+  toast(`Welcome back, ${user.fullName}!`);
+  updateNavbar();
+  navigateTo(user.role === 'seller' ? 'seller-dashboard' : 'buyer-dashboard');
+}
+
+function logout() {
+  currentUser = null;
+  toast('Logged out', 'warning');
+  updateNavbar();
+  navigateTo('home');
+}
+
+function showForgotPassword() { navigateTo('forgot'); }
+
+// ==================== SELLER ACTIONS ====================
+function sellerTab(tab) {
+  ['upload','products','orders','payments','paymenthistory','withdraw','withdrawhistory'].forEach(t => {
+    const el = document.getElementById('seller-' + t);
+    if (el) el.classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('stab-' + t);
+    if (btn) btn.className = t === tab ? 'px-3 py-2 rounded-full font-medium text-sm tab-active' : 'px-3 py-2 rounded-full font-medium text-sm tab-inactive';
+  });
+}
+
+function updateUploadForm() {
+  const cat = document.getElementById('up-category').value;
+  document.getElementById('fields-device').classList.toggle('hidden', cat !== 'new' && cat !== 'used');
+  document.getElementById('fields-parts').classList.toggle('hidden', cat !== 'parts');
+  document.getElementById('fields-software').classList.toggle('hidden', cat !== 'software');
+}
+
+function updateSoftwareFields() {
+  const swType = document.querySelector('input[name="sw-type"]:checked')?.value || 'purchase';
+  document.getElementById('sw-purchase-field').classList.toggle('hidden', swType !== 'purchase');
+}
+
+async function handleUploadProduct(e) {
+  e.preventDefault();
+  if (!currentUser || allData.length >= 999) { toast('Cannot upload', 'error'); return; }
+
+  const cat = document.getElementById('up-category').value;
+  if (!cat) { toast('Select a category', 'error'); return; }
+
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  let productData = {
+    type: 'product',
+    sellerId: currentUser.username,
+    sellerName: currentUser.fullName,
+    category: cat,
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    if (cat === 'new' || cat === 'used') {
+      const pname = document.getElementById('up-pname').value.trim();
+      const pprice = document.getElementById('up-pprice').value.trim();
+      if (!pname || !pprice) { btn.disabled = false; btn.textContent = 'Upload Product'; toast('Fill all fields', 'error'); return; }
+      productData.productName = pname;
+      productData.productBrand = document.getElementById('up-pbrand').value.trim();
+      productData.productModel = document.getElementById('up-pmodel').value.trim();
+      productData.productDescription = document.getElementById('up-pdesc').value.trim();
+      productData.productPrice = pprice;
+      productData.productImages = '[]';
+    } else if (cat === 'parts') {
+      const pname = document.getElementById('up-partname').value.trim();
+      const pprice = document.getElementById('up-partprice').value.trim();
+      if (!pname || !pprice) { btn.disabled = false; btn.textContent = 'Upload Product'; toast('Fill all fields', 'error'); return; }
+      productData.partName = pname;
+      productData.partDescription = document.getElementById('up-partdesc').value.trim();
+      productData.partPrice = pprice;
+      productData.partImages = '[]';
+    } else if (cat === 'software') {
+      const swname = document.getElementById('up-swname').value.trim();
+      if (!swname) { btn.disabled = false; btn.textContent = 'Upload Product'; toast('Fill all fields', 'error'); return; }
+      productData.softwareName = swname;
+      productData.softwareDescription = swname;
+      productData.softwareType = 'purchase';
+      productData.softwarePrice = document.getElementById('up-swprice').value.trim() || '0';
+      productData.softwareImages = '[]';
+    }
+
+    const r = await window.dataSdk.create(productData);
+    btn.disabled = false;
+    btn.textContent = 'Upload Product';
+
+    if (r.isOk) {
+      toast('Product uploaded!');
+      document.getElementById('upload-form').reset();
+      sellerTab('products');
+    } else {
+      toast('Upload failed', 'error');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = 'Upload Product';
+    toast('Error: ' + err.message, 'error');
+  }
+}
+
+async function deleteProduct(id) {
+  const prod = allData.find(d => d.__backendId === id);
+  if (!prod) return;
+  const r = await window.dataSdk.delete(prod);
+  if (r.isOk) toast('Product deleted');
+  else toast('Delete failed', 'error');
+}
+
+function updatePaymentFields() {
+  const type = document.querySelector('input[name="payment-type"]:checked')?.value;
+  document.getElementById('fields-mobile-wallet').classList.toggle('hidden', !['easypaisa','jazzcash','nayapay','sadapay'].includes(type));
+  document.getElementById('fields-bank').classList.toggle('hidden', type !== 'bank');
+}
+
+async function handleSavePaymentMethod(e) {
+  e.preventDefault();
+  if (!currentUser || allData.length >= 999) return;
+
+  const type = document.querySelector('input[name="payment-type"]:checked')?.value;
+  if (!type) { toast('Select a payment method', 'error'); return; }
+
+  const btn = document.getElementById('save-payment-method-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  let methodData = {
+    type: 'paymentMethod',
+    sellerId: currentUser.username,
+    paymentMethodType: type,
+    createdAt: new Date().toISOString()
+  };
+
+  if (['easypaisa','jazzcash','nayapay','sadapay'].includes(type)) {
+    methodData.paymentAccountName = document.getElementById('pm-account-name').value.trim();
+    methodData.paymentAccountNumber = document.getElementById('pm-account-number').value.trim();
+  } else if (type === 'bank') {
+    methodData.paymentAccountName = document.getElementById('pm-account-name-bank').value.trim();
+    methodData.paymentIBAN = document.getElementById('pm-iban').value.trim();
+  }
+
+  // Delete old payment method if exists
+  const old = getPaymentMethods().find(pm => pm.sellerId === currentUser.username);
+  if (old) await window.dataSdk.delete(old);
+
+  const r = await window.dataSdk.create(methodData);
+  btn.disabled = false;
+  btn.textContent = 'Save Payment Method';
+
+  if (r.isOk) {
+    toast('Payment method saved!');
+    document.getElementById('payment-method-form').reset();
+  } else {
+    toast('Failed to save', 'error');
+  }
+}
+
+function calculateWithdrawFee() {
+  const amount = parseFloat(document.getElementById('wd-amount').value) || 0;
+  const fee = amount * SERVICE_FEE;
+  const net = amount - fee;
+  document.getElementById('wd-after-fee').textContent = net.toFixed(2);
+}
+
+async function handleRequestWithdraw(e) {
+  e.preventDefault();
+  if (!currentUser || allData.length >= 999) return;
+
+  const method = getPaymentMethods().find(pm => pm.sellerId === currentUser.username);
+  if (!method) { toast('Register a payment method first', 'warning'); return; }
+
+  const amount = parseFloat(document.getElementById('wd-amount').value);
+  const balance = getUserWalletBalance(currentUser.username);
+  if (amount > balance) { toast('Insufficient balance', 'error'); return; }
+
+  const btn = document.getElementById('withdraw-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  const r = await window.dataSdk.create({
+    type: 'withdrawal',
+    withdrawId: 'WD-' + Date.now(),
+    sellerId: currentUser.username,
+    withdrawAmount: amount.toString(),
+    withdrawStatus: 'pending',
+    withdrawMethod: method.paymentMethodType,
+    withdrawAccountName: method.paymentAccountName,
+    withdrawAccountNumber: method.paymentAccountNumber || '',
+    withdrawIBAN: method.paymentIBAN || '',
+    createdAt: new Date().toISOString()
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Request Withdrawal';
+
+  if (r.isOk) {
+    toast('Withdrawal request submitted!');
+    document.getElementById('withdraw-form').reset();
+    document.getElementById('wd-after-fee').textContent = '0.00';
+  } else {
+    toast('Request failed', 'error');
+  }
+}
+
+// ==================== BUYER ACTIONS ====================
+function buyerTab(tab) {
+  ['orders','payments'].forEach(t => {
+    document.getElementById('buyer-' + t).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('btab-' + t);
+    if (btn) btn.className = t === tab ? 'px-5 py-2 rounded-full font-medium text-sm tab-active' : 'px-5 py-2 rounded-full font-medium text-sm tab-inactive';
+  });
+}
+
+function filterByCategory(cat) {
+  currentFilter = cat;
+  navigateTo('home');
+}
+
+function viewProduct(id) {
+  selectedProduct = getProducts().find(p => p.__backendId === id);
+  if (selectedProduct) navigateTo('product');
+}
+
+function initiateBuyNow(id) {
+  if (!currentUser || currentUser.role !== 'buyer') {
+    toast('Please login as buyer', 'warning');
+    navigateTo('login');
+    return;
+  }
+  selectedProduct = getProducts().find(p => p.__backendId === id);
+  if (selectedProduct) navigateTo('payment-checkout');
+}
+
+function selectPaymentMethod(method) {
+  selectedPaymentMethod = method;
+  document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  document.querySelector(`input[value="${method}"]`).checked = true;
+}
+
+async function handlePaymentMethodSelect(e) {
+  e.preventDefault();
+  if (!selectedPaymentMethod) { toast('Select a payment method', 'error'); return; }
+  
+  if (selectedPaymentMethod === 'nayapay') {
+    document.getElementById('payment-send-details').innerHTML = `
+      <p class="font-bold text-blue-900">Naya Pay</p>
+      <p class="text-sm text-blue-800">Account: Muhammad Ramzan ul Sami</p>
+      <p class="text-sm text-blue-800">Number: 03198595421</p>`;
+  } else if (selectedPaymentMethod === 'easypaisa') {
+    document.getElementById('payment-send-details').innerHTML = `
+      <p class="font-bold text-blue-900">EasyPaisa</p>
+      <p class="text-sm text-blue-800">Account: Muhammad Ramzan Al Sami</p>
+      <p class="text-sm text-blue-800">Number: 03198595421</p>`;
+  }
+  
+  const price = getProductPrice(selectedProduct);
+  document.getElementById('payment-amount-display').textContent = '$' + price;
+  
+  navigateTo('send-payment');
+}
+
+function updateTxnFields() {
+  const type = document.querySelector('input[name="txn-type"]:checked')?.value;
+  document.getElementById('txn-field').classList.toggle('hidden', !type);
+  const label = document.getElementById('txn-label');
+  const input = document.getElementById('txn-input');
+  
+  if (type === 'txn-id') {
+    label.textContent = 'Transaction ID (11 digits)';
+    input.placeholder = '00000000000';
+    input.maxLength = 11;
+  } else {
+    label.textContent = 'Reference Number';
+    input.placeholder = 'REF-2024...';
+    input.maxLength = 50;
+  }
+}
+
+function handleScreenshotUpload(e) {
+  const file = e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      uploadedScreenshot = evt.target.result;
+      document.getElementById('screenshot-name').textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+async function handlePaymentProof(e) {
+  e.preventDefault();
+  if (!currentUser || !selectedProduct || !uploadedScreenshot) return;
+
+  const amount = parseFloat(document.getElementById('proof-amount').value);
+  const txnType = document.querySelector('input[name="txn-type"]:checked')?.value;
+  const txnValue = document.getElementById('txn-input').value.trim();
+  const email = document.getElementById('proof-email').value.trim();
+
+  if (!amount || !txnType || !txnValue || !email) { toast('Fill all fields', 'error'); return; }
+
+  if (allData.length >= 999) { toast('Storage limit reached', 'error'); return; }
+
+  const btn = document.getElementById('proof-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  const price = getProductPrice(selectedProduct);
+  const seller = getUsers().find(u => u.username === selectedProduct.sellerId);
+
+  // Create order if not exists
+  let orderId = 'ORD-' + Date.now();
+  const order = await window.dataSdk.create({
+    type: 'order',
+    orderId,
+    buyerId: currentUser.username,
+    buyerName: currentUser.fullName,
+    buyerPhone: currentUser.phone,
+    buyerAddress: currentUser.address,
+    orderProductId: selectedProduct.__backendId,
+    orderStatus: 'pending',
+    paymentMethod: selectedPaymentMethod,
+    createdAt: new Date().toISOString()
+  });
+
+  if (!order.isOk) {
+    btn.disabled = false;
+    btn.textContent = 'Submit Payment Proof';
+    toast('Failed to create order', 'error');
+    return;
+  }
+
+  // Create payment record
+  const payment = await window.dataSdk.create({
+    type: 'payment',
+    paymentId: 'PAY-' + Date.now(),
+    orderId,
+    buyerId: currentUser.username,
+    buyerName: currentUser.fullName,
+    sellerId: selectedProduct.sellerId,
+    sellerName: seller ? seller.fullName : 'Unknown',
+    paymentAmount: price,
+    paymentStatus: 'submitted',
+    paymentApprovalStatus: 'pending',
+    paymentMethod: selectedPaymentMethod,
+    paymentProof: uploadedScreenshot,
+    transactionId: txnType === 'txn-id' ? txnValue : '',
+    referenceNumber: txnType === 'ref-number' ? txnValue : '',
+    paymentEmail: email,
+    createdAt: new Date().toISOString()
+  });
+
+  btn.disabled = false;
+  btn.textContent = 'Submit Payment Proof';
+
+  if (payment.isOk) {
+    selectedProduct = null;
+    uploadedScreenshot = null;
+    showSuccessModal('Payment Submitted!', 'Your payment proof has been submitted and is pending admin approval.', 'home');
+  } else {
+    toast('Submission failed', 'error');
+  }
+}
+
+// ==================== ADMIN ACTIONS ====================
+function adminTab(tab) {
+  ['payments','withdrawals','users'].forEach(t => {
+    document.getElementById('admin-' + t).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('atab-' + t);
+    if (btn) btn.className = t === tab ? 'px-5 py-2 rounded-full font-medium text-sm tab-active' : 'px-5 py-2 rounded-full font-medium text-sm tab-inactive';
+  });
+}
+
+function handleAdminLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('admin-user').value;
+  const p = document.getElementById('admin-pass').value;
+  const errEl = document.getElementById('admin-login-error');
+
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    isAdminLoggedIn = true;
+    toast('Admin logged in');
+    navigateTo('admin');
+  } else {
+    errEl.textContent = 'Invalid credentials';
+    errEl.classList.remove('hidden');
+  }
+}
+
+function adminLogout() {
+  isAdminLoggedIn = false;
+  navigateTo('home');
+  toast('Admin logged out', 'warning');
+}
+
+async function adminApprovePayment(id) {
+  const payment = allData.find(d => d.__backendId === id);
+  if (!payment) return;
+  const r = await window.dataSdk.update({ ...payment, paymentApprovalStatus: 'approved' });
+  if (r.isOk) toast('Payment approved');
+  else toast('Failed', 'error');
+}
+
+async function adminRejectPayment(id) {
+  const payment = allData.find(d => d.__backendId === id);
+  if (!payment) return;
+  const r = await window.dataSdk.update({ ...payment, paymentApprovalStatus: 'rejected' });
+  if (r.isOk) toast('Payment rejected');
+  else toast('Failed', 'error');
+}
+
+async function adminApproveWithdraw(id) {
+  const withdraw = allData.find(d => d.__backendId === id);
+  if (!withdraw) return;
+  const r = await window.dataSdk.update({ ...withdraw, withdrawStatus: 'approved' });
+  if (r.isOk) toast('Withdrawal approved');
+  else toast('Failed', 'error');
+}
+
+async function adminRejectWithdraw(id) {
+  const withdraw = allData.find(d => d.__backendId === id);
+  if (!withdraw) return;
+  const r = await window.dataSdk.update({ ...withdraw, withdrawStatus: 'rejected' });
+  if (r.isOk) toast('Withdrawal rejected');
+  else toast('Failed', 'error');
+}
+
+// ==================== INIT ====================
+updateNavbar();
+renderHome();
+lucide.createIcons();
+  </script>
+  </div>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f06b6644096c90c',t:'MTc3Njg4Mjc2MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
